@@ -5,7 +5,7 @@ from aws_cdk import (
     aws_ec2 as ec2,
     aws_ecs as ecs,
     aws_iam as iam,
-    aws_secretsmanager as sm,
+    aws_sqs as sqs,
     aws_logs as alogs
 )
 from constructs import Construct
@@ -28,7 +28,7 @@ class Wis2ClientClusterStack(Stack):
 
 
 class Wis2ClientStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, cluster: ecs.Cluster, broker_connection_string: str, queue_name: str,bucket_name:str, subnet_ids: list=None, **kwargs) -> None:
+    def __init__(self, scope: Construct, construct_id: str, cluster: ecs.Cluster, broker_connection_string: str, queue_name: str, queue_arn: str, bucket_name:str, subnet_ids: list=None, **kwargs) -> None:
         super().__init__(scope, construct_id,
                          description=f"Client to listen for messages from {broker_connection_string} for WMO/WIS2.0 Global Cache.",
                          **kwargs)
@@ -67,15 +67,9 @@ class Wis2ClientStack(Stack):
         task_role = iam.Role(self, f"{construct_id}-task-role",
                              assumed_by=iam.ServicePrincipal("ecs-tasks.amazonaws.com"))
 
-        # Allow task role access to secrets manager
-        task_role.add_managed_policy(iam.ManagedPolicy.from_managed_policy_arn(self, "secrets-manager-policy",
-                                                                               "arn:aws:iam::aws:policy"
-                                                                               "/SecretsManagerReadWrite"))
-
-        # Allow task role access to SQS
-        task_role.add_managed_policy(iam.ManagedPolicy.from_managed_policy_arn(self, "sqs-policy",
-                                                                               "arn:aws:iam::aws:policy"
-                                                                               "/AmazonSQSFullAccess"))
+        # the client only resolves the work queue by name and sends to it (client/main.py)
+        work_queue = sqs.Queue.from_queue_arn(self, "work-queue", queue_arn)
+        work_queue.grant_send_messages(task_role)
 
         fargate_task = ecs.FargateTaskDefinition(self, f"{construct_id}-task", execution_role=execution_role,
                                                  cpu=512,

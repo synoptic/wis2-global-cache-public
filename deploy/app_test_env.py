@@ -63,7 +63,8 @@ wis2_client_cluster = Wis2ClientClusterStack(app, f"{env_tag}-wis2-client-cluste
 # Create clients
 dev_client_stack = Wis2ClientStack(app, f"{env_tag}-wis2-client-dev", cluster=wis2_client_cluster.cluster,
                                   broker_connection_string=dev_gb_connection_string,
-                                  queue_name=wis2_sqs_stack.queue_name, bucket_name=dest_bucket_stack.bucket.bucket_name, subnet_ids=subnet_ids, env=env)
+                                  queue_name=wis2_sqs_stack.queue_name, queue_arn=wis2_sqs_stack.queue_arn,
+                                  bucket_name=dest_bucket_stack.bucket.bucket_name, subnet_ids=subnet_ids, env=env)
 dev_client_stack.add_dependency(wis2_client_cluster)
 dev_client_stack.add_dependency(wis2_sqs_stack)
 # example for other global broker clients:
