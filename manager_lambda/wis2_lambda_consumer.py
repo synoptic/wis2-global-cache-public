@@ -44,7 +44,8 @@ brokers = [
 redis_endpoint = os.environ.get('CACHE_ENDPOINT')
 # redis cache
 redis_host = redis.Redis(redis_endpoint, port=6379, decode_responses=True)
-ttl_minutes = 360
+# longer than the 24 h cache retention, so a late copy of a cached data instance is not cached and republished again
+ttl_minutes = 25 * 60
 global dev_mode
 dev_mode = os.environ.get('DEV-MODE', 'False') in ['True', 'true', '1']
 logging.info(f"dev mode: {dev_mode}")
