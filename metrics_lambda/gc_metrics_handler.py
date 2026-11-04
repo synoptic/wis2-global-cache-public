@@ -30,7 +30,7 @@ def handler(event, context):
         elif 'status' in metric_name:
             metric_ob['type'] = f"# TYPE {metric_name} gauge"
         elif 'timestamp' in metric_name:
-            metric_ob['type'] = f"# TYPE {metric_name} summary"
+            metric_ob['type'] = f"# TYPE {metric_name} gauge"
         else:
             raise ValueError(f"Unknown metric type {metric_name} for {key}")
         if not metrics.get(metric_name):
