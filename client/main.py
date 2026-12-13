@@ -161,12 +161,18 @@ def main():
     while True:
         try:
             client.loop_forever()
-        except KeyError as e:
-            logger.error(f"MQTT protocol error (likely invalid reason code): {e}. Restarting loop...")
+        except Exception:
+            # paho keeps the packet that raised (e.g. KeyError for an unknown reason code) in
+            # _in_packet, and loop_forever would re-handle it on every call; reconnect() clears it.
+            stale = client._in_packet
+            logger.exception("MQTT network loop failed; reconnecting. stale packet: command=%s "
+                             "remaining_length=%s head=%s", stale["command"], stale["remaining_length"],
+                             bytes(stale["packet"][:32]).hex())
             time.sleep(5)
-        except Exception as e:
-            logger.error(f"Unexpected error in MQTT loop: {e}. Restarting loop...", exc_info=True)
-            time.sleep(5)
+            try:
+                client.reconnect()
+            except OSError:
+                logger.exception("MQTT reconnect failed; loop_forever will keep retrying")
 
 if __name__ == "__main__":
     main()
